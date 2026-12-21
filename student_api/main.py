@@ -95,3 +95,22 @@ def get_student():
         "Students": students
                 }
 
+@app.get("/students/{student_id}",status_code=200)
+def get_student(student_id : int):
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    query = "select * from students where id=%s"
+
+    cursor.execute(query, (student_id,))
+
+    student = cursor.fetchall()
+
+    if student is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found!"
+        )
+
+    return student
