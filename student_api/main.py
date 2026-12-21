@@ -13,6 +13,11 @@ class Student(BaseModel):
     email : str
     course : str
 
+class StuddentUpdate(BaseModel):
+    name: str | None = None,
+    email : str | None = None,
+    course : str | None = None
+
 
 @app.get("/")
 def home():
@@ -139,3 +144,32 @@ def update_student(student_id : int , student: Student):
         )
 
     return "Student updated Sucessfully"
+
+@app.delete("/students/{student_id}",status_code=204)
+def delete_student(student_id : int):
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    query = "delete from students where id = %s"
+    
+
+    cursor.execute(query,(student_id,))
+
+    connection.commit()
+
+    updated_row = cursor.rowcount
+
+
+    cursor.close()
+    connection.close()
+
+    if updated_row == 0:
+        raise HTTPException(
+            status_code=404,
+            detail= "Student not found"
+        )
+
+    return "Delete Student sucessfully"
+
+    
