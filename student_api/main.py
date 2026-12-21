@@ -1,0 +1,97 @@
+from fastapi import FastAPI, HTTPException
+import mysql.connector
+from pydantic import BaseModel
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+app = FastAPI()
+
+class Student(BaseModel):
+    name : str
+    email : str
+    course : str
+
+
+@app.get("/")
+def home():
+    return {"message" : "Welcome to FastAPI"}
+
+@app.get("/health")
+def checK_health():
+    try:
+        connection = get_db_connection()
+
+        if connection.is_connected():
+            connection.close()
+
+            return {"Status": "Ok",
+                "message": "server is running fine",
+                "Database" : "Connection is established"}
+        
+    except mysql.connector.Error as error:
+        return {
+            {"Status" : "Error",
+             "Message" : str(error)}
+        }
+
+
+
+
+def get_db_connection():
+    connection = mysql.connector.connect(
+        host = "localhost",
+        user = "root",
+        password = os.getenv("db_pass"),
+        database = os.getenv("db_name")
+        )
+
+    return connection
+
+@app.post("/students",status_code=201)
+def create_student(student: Student):
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    query = """
+            insert into students(name, email, course) values(%s, %s, %s)
+                                  """
+
+    values = (
+        student.name,
+        student.email,
+        student.course
+    )
+
+    cursor.execute(query,values)
+    connection.commit()
+    student_id = cursor.lastrowid
+
+    connection.close()
+    cursor.close()
+
+    return {
+        "Message" : "Created Student Sucessfully!",
+        "ID" : f"{student_id}"
+    }
+
+@app.get("/students",status_code=200)
+def get_student():
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    query = "select * from students"
+
+    cursor.execute(query)
+
+    students = cursor.fetchall()
+    connection.close()
+    cursor.close()
+
+    return {
+        "Students": students
+                }
+
