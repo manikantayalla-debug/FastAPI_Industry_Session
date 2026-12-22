@@ -1,8 +1,9 @@
 import os
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pymongo import MongoClient
 from pydantic import BaseModel
+from bson import ObjectId
 
 load_dotenv()
 
@@ -76,3 +77,111 @@ def get_students():
         students.append(format_student(x))
 
     return students
+
+@app.get("/student/{student_id}")
+def get_student(student_id: str):
+
+    if not ObjectId.is_valid(student_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found!"
+        )
+
+    student = students_collection.find_one({
+        "_id" : ObjectId(student_id)
+    })
+
+    return format_student(student)
+
+@app.put("/students/{student_id}")
+def update_student(student_id: str, student: Student):
+
+    if not ObjectId.is_valid(student_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found!"
+        )
+
+    student = student.model_dump()
+
+    result = students_collection.update_one(
+        {"_id" : ObjectId(student_id)},
+        {"$set": student}
+    )
+
+    if result.matched_count == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="Studennt not found!"
+        )
+    return {
+        "Message" : "Student updated sucessfully!"
+    }
+
+@app.patch("/students/{student_id}")
+def updateStudent(student_id: str, student: UpdateStudent):
+
+    if not ObjectId.is_valid(student_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found!"
+        )
+
+    existing_student = students_collection.find_one({
+        "_id" : ObjectId(student_id)
+    })
+
+    if existing_student is None:
+        raise HTTPException(
+                    status_code=404,
+                    detail="Student not found!"
+                )
+
+    if student.name is not None:
+        students_collection.update_one(
+            {"_id" : ObjectId(student_id)},
+            {"$set" :{"name": student.name}}
+        )
+
+    if student.email is not None:
+            students_collection.update_one(
+                {"_id" : ObjectId(student_id)},
+                {"$set" :{"email" : student.email}}
+            )
+
+    if student.course is not None:
+            students_collection.update_one(
+                {"_id" : ObjectId(student_id)},
+                {"$set" :{"email" : student.course}}
+            )
+
+    return {
+            "Message" : "Student updated sucessfully!"
+        }
+
+@app.delete("/students/{student_id}")
+def delete_student(student_id: str):
+
+    if not ObjectId.is_valid(student_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Invalid id!"
+        )
+
+    result = students_collection.find_one({
+        "_id" : ObjectId(student_id)
+    })
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found!"
+        )
+
+    students_collection.delete_one({
+        "_id" : ObjectId(student_id)
+    })
+
+    return {
+        "message" : "Student deleted sucessfully!"
+    }
