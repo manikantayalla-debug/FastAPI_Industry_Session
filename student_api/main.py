@@ -172,4 +172,34 @@ def delete_student(student_id : int):
 
     return "Delete Student sucessfully"
 
-    
+
+
+@app.patch("/students/{student_id}")
+def updateStudent(student_id : int, student : StuddentUpdate):
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("select * from students where id=%s",(student_id,))
+
+    existing_student = cursor.fetchone()
+
+    if existing_student is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+
+    if student.name is not None:
+        cursor.execute("update students set name=%s where id=%s",(student.name,student_id))
+
+    if student.email is not None:
+        cursor.execute("update students set email=%s where id=%s",(student.email,student_id))
+
+    if student.course is not None:
+        cursor.execute("update students set course=%s where id=%s",(student.course,student_id))
+
+    connection.commit()
+    cursor.close()
+    connection.close()
+
+    return {"message" : "Students details updated sucessfully!"}
