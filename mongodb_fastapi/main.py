@@ -168,19 +168,17 @@ def delete_student(student_id: str):
             detail="Invalid id!"
         )
 
-    result = students_collection.find_one({
+
+
+    result = students_collection.delete_one({
         "_id" : ObjectId(student_id)
     })
 
-    if result is None:
+    if result.deleted_count == 0:
         raise HTTPException(
             status_code=404,
             detail="Student not found!"
         )
-
-    students_collection.delete_one({
-        "_id" : ObjectId(student_id)
-    })
 
     return {
         "message" : "Student deleted sucessfully!"
