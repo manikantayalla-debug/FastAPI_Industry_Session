@@ -14,8 +14,8 @@ class Student(BaseModel):
     course : str
 
 class StuddentUpdate(BaseModel):
-    name: str | None = None,
-    email : str | None = None,
+    name: str | None = None
+    email : str | None = None
     course : str | None = None
 
 
